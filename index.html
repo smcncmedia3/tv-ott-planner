@@ -77,6 +77,9 @@ input{font:inherit}
 .seg button small{display:block;font-size:10.5px;color:var(--muted);font-weight:600}
 .seg button.on{background:#fff;color:var(--ink);font-weight:800;box-shadow:0 1px 3px rgba(20,30,45,.12)}
 .seg.col{flex-direction:column}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.field.tgt .seg button{font-size:13px;font-weight:700}
+.warn-hint{color:#b06a2c}.warn-hint:empty{display:none}
 .seg.col button{text-align:left;padding:8px 10px;display:flex;justify-content:space-between;align-items:center}
 .tolbox{display:flex;align-items:center;gap:8px}
 .tolbox label{white-space:nowrap;flex:1;display:flex;align-items:center;border:1px solid var(--line);border-radius:9px;padding:0 11px;height:38px;gap:6px;font-size:11.5px;color:var(--muted);font-weight:700}
@@ -235,12 +238,12 @@ tbody tr:hover td{background:#fafbfc}
 <header class="top">
   <div class="brand">
     <div class="mark"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M2 14 C5 6, 8 4, 16 3" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="10" cy="5.2" r="2.3" fill="#7fb0e6"/></svg></div>
-    <div><h1>TV·OTT 믹스 플래너.</h1><p>예산 비중별 예상 도달률 시뮬레이션 · 타깃 F30-45</p></div>
+    <div><h1>TV·OTT 믹스 플래너.</h1><p>예산 비중별 예상 도달률 시뮬레이션 · 타깃 <span id="tgtName">F30-45</span></p></div>
   </div>
   <div class="chips">
-    <span class="chip">TV <b>Nielsen 시뮬레이션 769건</b></span>
-    <span class="chip">OTT <b>1~30억 도달 곡선</b></span>
-    <span class="chip">중복계수 <b>한국리서치 최근 1주</b></span>
+    <span class="chip">TV <b id="chipTv">Nielsen 시뮬레이션 769건</b></span>
+    <span class="chip">OTT <b id="chipOtt">1~30억 도달 곡선</b></span>
+    <span class="chip">중복계수 <b id="chipLam">한국리서치 최근 1주</b></span>
   </div>
   <button class="btn" id="btnLogic">로직 설명</button>
   <button class="btn dark" id="btnCsv"><svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M7 1.5v7.5m0 0L4 6m3 3 3-3M2 11.5h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>엑셀로 저장</button>
@@ -251,7 +254,13 @@ tbody tr:hover td{background:#fafbfc}
     <h2>플랜 설정</h2>
     <div class="sub">값을 바꾸면 그래프와 표가 바로 다시 계산됩니다</div>
 
-    <div class="field first">
+    <div class="field first tgt">
+      <div class="lab">타깃 연령구간 <small id="tgtDesc"></small></div>
+      <div class="seg" id="seg"></div>
+      <div class="hint warn-hint" id="segNote"></div>
+    </div>
+
+    <div class="field">
       <div class="lab">전체 광고 예산 <small>운영비·OTT 집행비 포함</small></div>
       <div class="budget"><input id="budget" class="num" inputmode="numeric" autocomplete="off"><span>원</span></div>
       <div class="won-hint num" id="budgetHint"></div>
@@ -278,29 +287,18 @@ tbody tr:hover td{background:#fafbfc}
 
     <div class="field">
       <div class="lab">OTT 집행 구성</div>
-      <div class="seg col" id="ottMix">
-        <button data-v="nf80">넷플릭스 80% + 티빙 20%<small>30억 Reach 1+ 54.0%</small></button>
-        <button class="on" data-v="nf100">넷플릭스 100%<small>30억 Reach 1+ 48.4%</small></button>
-      </div>
+      <div class="seg col" id="ottMix"></div>
     </div>
 
     <div class="field">
       <div class="lab">중복계수 <small>TV·OTT 시청자 겹침 정도</small></div>
-      <div class="seg" id="lam">
-        <button data-v="1.00">1.00<small>무관</small></button>
-        <button class="on" data-v="1.08">1.08<small>기준</small></button>
-        <button data-v="1.15">1.15<small>보수</small></button>
-      </div>
-      <div class="hint">F30-45 최근 1주 TV 75.5% · OTT 60.7% · 교집합 49.3% → 1.076</div>
+      <div class="seg" id="lam"></div>
+      <div class="hint" id="lamHint"></div>
     </div>
 
     <div class="field">
       <div class="lab">TV 도달 곡선 <small>Hill 곡선 적합 구간</small></div>
-      <div class="seg" id="tvc">
-        <button data-v="low">보수<small>≥1억</small></button>
-        <button class="on" data-v="base">기준<small>≥5억</small></button>
-        <button data-v="high">낙관<small>≥20억</small></button>
-      </div>
+      <div class="seg" id="tvc"></div>
     </div>
 
     <div class="field">
@@ -351,7 +349,7 @@ tbody tr:hover td{background:#fafbfc}
 
     <div class="notes">
       <b>읽는 법</b> · 최적점 부근은 곡선이 평평해 한 점보다 허용 구간으로 보는 편이 안전합니다. Reach 1+ 증분은 중복계수에 민감하고(1.15면 거의 0), Reach 3+는 빈도 보완 효과라 더 견고합니다.<br>
-      <b>한계</b> · OTT 곡선은 30억까지 실측이고 그 이상은 마지막 값을 유지합니다. TV 189억 초과는 곡선 외삽입니다. Reach 3+ 통합은 매체별 3회 이상 도달자의 합집합이라 실제보다 보수적(하한)입니다. 두 곡선의 타깃·기간은 F30-45·동일 기간으로 가정했습니다.
+      <b>한계</b> · <span id="limitTxt"></span>
     </div>
   </section>
 </main>
@@ -359,22 +357,43 @@ tbody tr:hover td{background:#fafbfc}
 <div class="modal-bg" id="mBg"><div class="modal" id="mBox"></div></div>
 
 <script>
-const OTT = {"nf80":{"r1":[23.7,32.0743,36.8875,40.0817,42.3795,44.122,45.4942,46.6059,47.5269,48.3036,48.9684,49.5445,50.0489,50.4947,50.8918,51.248,51.5695,51.8612,52.1272,52.3709,52.595,52.8019,52.9935,53.1716,53.3376,53.4926,53.6378,53.7741,53.9023,54.0232],"r3":[8.7161,15.6256,20.8579,24.9266,28.1756,30.8296,33.0389,34.9076,36.5094,37.8984,39.1148,40.1893,41.1457,42.0027,42.7753,43.4755,44.1132,44.6965,45.2322,45.726,46.1826,46.6063,47.0004,47.3681,47.712,48.0342,48.3369,48.6218,48.8904,49.1442]},"nf100":{"r1":[21.3625,28.6791,32.8826,35.6869,37.718,39.2695,40.4998,41.5034,42.3399,43.0496,43.6604,44.1924,44.6605,45.0761,45.4478,45.7825,46.0857,46.3618,46.6144,46.8465,47.0607,47.2589,47.443,47.6145,47.7747,47.9247,48.0655,48.1979,48.3228,48.4407],"r3":[7.3591,13.3454,17.9305,21.5276,24.4217,26.8017,28.7947,30.4895,31.9494,33.2209,34.3389,35.3303,36.2157,37.0117,37.7313,38.3854,38.9826,39.5302,40.0343,40.5,40.9315,41.3326,41.7065,42.0559,42.3831,42.6903,42.9793,43.2517,43.5088,43.7521]}};
-const TV = { low:{r1:[91.9628,3.9447,0.7359],r3:[83.467,8.2665,0.9014]}, base:{r1:[92.8135,3.9086,0.7046],r3:[88.2141,9.3506,0.7904]}, high:{r1:[90.9841,3.7119,0.7532],r3:[94.4788,9.7313,0.6214]} };
+const OTT_F3045 = {"nf80":{"r1":[23.7,32.0743,36.8875,40.0817,42.3795,44.122,45.4942,46.6059,47.5269,48.3036,48.9684,49.5445,50.0489,50.4947,50.8918,51.248,51.5695,51.8612,52.1272,52.3709,52.595,52.8019,52.9935,53.1716,53.3376,53.4926,53.6378,53.7741,53.9023,54.0232],"r3":[8.7161,15.6256,20.8579,24.9266,28.1756,30.8296,33.0389,34.9076,36.5094,37.8984,39.1148,40.1893,41.1457,42.0027,42.7753,43.4755,44.1132,44.6965,45.2322,45.726,46.1826,46.6063,47.0004,47.3681,47.712,48.0342,48.3369,48.6218,48.8904,49.1442]},"nf100":{"r1":[21.3625,28.6791,32.8826,35.6869,37.718,39.2695,40.4998,41.5034,42.3399,43.0496,43.6604,44.1924,44.6605,45.0761,45.4478,45.7825,46.0857,46.3618,46.6144,46.8465,47.0607,47.2589,47.443,47.6145,47.7747,47.9247,48.0655,48.1979,48.3228,48.4407],"r3":[7.3591,13.3454,17.9305,21.5276,24.4217,26.8017,28.7947,30.4895,31.9494,33.2209,34.3389,35.3303,36.2157,37.0117,37.7313,38.3854,38.9826,39.5302,40.0343,40.5,40.9315,41.3326,41.7065,42.0559,42.3831,42.6903,42.9793,43.2517,43.5088,43.7521]}};
+const TV_F3045 = { low:{r1:[91.9628,3.9447,0.7359],r3:[83.467,8.2665,0.9014]}, base:{r1:[92.8135,3.9086,0.7046],r3:[88.2141,9.3506,0.7904]}, high:{r1:[90.9841,3.7119,0.7532],r3:[94.4788,9.7313,0.6214]} };
+/* 타깃 연령구간별 데이터 · 새 구간은 여기에 추가 */
+const SEGS = {
+  f3045:{ key:'f3045', label:'F30-45', desc:'여성 30~45세', TV:TV_F3045, OTT:OTT_F3045,
+    mixes:[['nf80','넷플릭스 80% + 티빙 20%'],['nf100','넷플릭스 100%']],
+    tvc:{low:'≥1억',base:'≥5억',high:'≥20억'}, tvMax:189.2, tvN:769, tvSrc:'Nielsen 시뮬레이션 769건',
+    lam:[[1.00,'무관'],[1.08,'기준'],[1.15,'보수']], lamRef:1.08, lamSrc:'한국리서치 최근 1주',
+    lamHint:'F30-45 최근 1주 TV 75.5% · OTT 60.7% · 교집합 49.3% → 1.076',
+    lamLogic:'한국리서치 F30-45 최근 1주: TV 75.5%, OTT 60.7%, 합집합 86.9% → 교집합 49.3% ÷ 기대 45.8% = 1.076',
+    budget:null, def:{won:200, share:11.5, mix:'nf100', view:[5,20], yr:[89.5,89.85], ys:0.05} },
+  p3059:{ key:'p3059', label:'P30-59', desc:'남녀 30~59세', OTT:{ nf100:{"r1":[9.8586,14.3106,17.2214,19.3354,20.9641,22.2688,23.3438,24.2485,25.023,25.6951,26.285,26.8078,27.2749,27.6953,28.076,28.4226,28.7398,29.0314,29.3005,29.5497,29.7813,29.9971,30.1988,30.3879,30.5654,30.7325,30.8902,31.0391,31.1802,31.3139],"r3":[3.0943,5.896,8.2699,10.2899,12.0263,13.5345,14.8571,16.027,17.0698,18.0056,18.8506,19.6177,20.3175,20.9588,21.5488,22.0936,22.5984,23.0675,23.5048,23.9134,24.2961,24.6555,24.9936,25.3123,25.6133,25.8981,26.168,26.4241,26.6676,26.8993]} /* MF3059 넷플릭스 100% · 2026-12-10 */ },
+    TV:{ low:{r1:[83.2054,2.0501,0.8207],r3:[74.8738,4.6406,1.0118]}, base:{r1:[87.2999,2.3836,0.7515],r3:[78.838,5.2522,0.9358]} },
+    mixes:[['nf100','넷플릭스 100%']],
+    tvc:{low:'≥1억',base:'≥5억',high:null}, tvMax:44.0, tvN:2619, tvSrc:'Nielsen 시뮬레이션 2,619건',
+    lam:[[1.00,'무관'],[1.06,'기준'],[1.15,'보수']], lamRef:1.06, lamSrc:'TGI 2026 최근 1주',
+    lamHint:'P30-59 최근 1주 TV 80.1% · OTT 50.9% · 교집합 43.4% → 1.064',
+    lamLogic:'Kantar TGI 2026-1K P30-59 최근 1주: TV 80.1%, OTT 50.9%, 합집합 87.6% → 교집합 43.4% ÷ 기대 40.8% = 1.064',
+    budget:{min:5, max:70, why:'TV 원자료 44억 + OTT 곡선 30억 범위'}, def:{won:50, share:20, mix:'nf100', view:[0,100], yr:null, ys:null} },
+};
+const D = () => SEGS[S.seg];
+const segReady = k => Object.values(SEGS[k].OTT).some(Boolean);
+const ottMax = () => { const a=D().OTT[S.mix]; return a ? a.r1.length : 0; };
 let AXV = 1;
-const TV_MAX_OBS = 189.2, OTT_MAX = 30, EOK = 1e8, TOL_DEFAULT = 0.05;
+const EOK = 1e8, TOL_DEFAULT = 0.05;
 
 /* budget is kept in 원; share = OTT 비중(%) */
 // 접속 시 기본 화면: 200억 · TV 88.5 : OTT 11.5 · 넷플릭스 100% · 계수 1.08 · 허용 0.05%p · Reach 1+만 · X축 TV 95~80% · Y축 89.5~89.85%(눈금 0.05%p)
-const S = { won:200*EOK, share:11.5, mix:'nf100', lam:1.08, tvc:'base', tol:TOL_DEFAULT, step:5, show:{u1:true,u3:false,me:false,end:false}, view:[5,20], yr:[89.5,89.85], ys:0.05 };
+const S = { seg:'f3045', won:200*EOK, share:11.5, mix:'nf100', lam:1.08, tvc:'base', tol:TOL_DEFAULT, step:5, show:{u1:true,u3:false,me:false,end:false}, view:[5,20], yr:[89.5,89.85], ys:0.05 };
 const B = () => S.won/EOK;
 
 const hill = (b,[R,k,h]) => b<=0 ? 0 : Math.min(100, R*Math.pow(b,h)/(Math.pow(k,h)+Math.pow(b,h)));
-function ottR(s, arr){ if(s<=0) return 0; if(s>=OTT_MAX) return arr[arr.length-1];
+function ottR(s, arr){ if(!arr||s<=0) return 0; if(s>=arr.length) return arr[arr.length-1];
   const i=Math.floor(s), y0=i===0?0:arr[i-1], y1=arr[i]; return y0+(y1-y0)*(s-i); }
 const union = (a,o,L) => { a/=100; o/=100; return 100*(a+o-Math.min(L*a*o, Math.min(a,o))); };
 function calc(share){
-  const o=B()*share/100, t=B()-o, P=TV[S.tvc], C=OTT[S.mix];
+  const o=B()*share/100, t=B()-o, P=D().TV[S.tvc], C=D().OTT[S.mix]||{};
   const tv1=hill(t,P.r1), tv3=hill(t,P.r3), o1=ottR(o,C.r1), o3=ottR(o,C.r3);
   return {share, o, t, tv1, tv3, o1, o3, u1:union(tv1,o1,S.lam), u3:union(tv3,o3,S.lam)};
 }
@@ -465,7 +484,26 @@ function openY(){
   upd(); $('ygA').focus(); $('ygA').select();
 }
 $('btnY').onclick=openY;
-segBind('ottMix','mix'); segBind('lam','lam',Number); segBind('tvc','tvc'); segBind('step','step',Number);
+segBind('step','step',Number);
+/* 타깃 연령구간 · 구간별 버튼 다시 그리기 */
+function buildSeg(){
+  const d=D(), btn=(v,html,on,dis)=>`<button data-v="${v}" class="${on?'on':''}" ${dis?'disabled':''}>${html}</button>`;
+  $('seg').innerHTML=Object.values(SEGS).map(g=>btn(g.key,`${g.label}<small>${segReady(g.key)?g.desc:'OTT 커브 입력 대기'}</small>`,g.key===S.seg,!segReady(g.key))).join('');
+  $('ottMix').innerHTML=d.mixes.map(([v,t])=>{ const a=d.OTT[v]; return btn(v,`${t}<small>${a?`${a.r1.length}억 Reach 1+ ${f1(a.r1[a.r1.length-1])}%`:'커브 입력 대기'}</small>`,v===S.mix,!a); }).join('');
+  $('lam').innerHTML=d.lam.map(([v,t])=>btn(v.toFixed(2),`${v.toFixed(2)}<small>${t}</small>`,Math.abs(v-S.lam)<1e-9)).join('');
+  $('tvc').innerHTML=[['low','보수'],['base','기준'],['high','낙관']].filter(([v])=>d.tvc[v]).map(([v,t])=>btn(v,`${t}<small>${d.tvc[v]}</small>`,v===S.tvc)).join('');
+  $('tgtName').textContent=d.label; $('tgtDesc').textContent=d.desc;
+  $('chipTv').textContent=d.tvSrc; $('chipLam').textContent=d.lamSrc; $('lamHint').textContent=d.lamHint;
+  const om=ottMax(); $('chipOtt').textContent=om?`1~${om}억 도달 곡선`:'곡선 입력 대기';
+  $('segNote').textContent= d.budget ? `예산 ${d.budget.min}~${d.budget.max}억 (${d.budget.why})` : '';
+  $('limitTxt').textContent=`OTT 곡선은 ${om||'-'}억까지 실측이고 그 이상은 마지막 값을 유지합니다. TV ${fE(d.tvMax)}억 초과는 곡선 외삽입니다. Reach 3+ 통합은 매체별 3회 이상 도달자의 합집합이라 실제보다 보수적(하한)입니다. 두 곡선의 타깃·기간은 ${d.label}·동일 기간으로 가정했습니다.`;
+  segBind('ottMix','mix'); segBind('lam','lam',Number); segBind('tvc','tvc');
+  $('seg').querySelectorAll('button').forEach(b=>b.onclick=()=>setSeg(b.dataset.v));
+}
+function setSeg(k){ if(k===S.seg||!segReady(k)) return; const g=SEGS[k], df=g.def;
+  S.seg=k; S.won=df.won*EOK; S.share=df.share; S.mix=g.OTT[df.mix]?df.mix:g.mixes.find(([v])=>g.OTT[v])[0];
+  S.lam=g.lamRef; if(!g.tvc[S.tvc]) S.tvc='base'; S.view=[...df.view]; S.yr=df.yr?[...df.yr]:null; S.ys=df.ys;
+  buildSeg(); render(); }
 $('slider').oninput=e=>{ S.share=100-(+e.target.value); render(); };
 
 function liveMoney(el, onVal){
@@ -478,7 +516,10 @@ function liveMoney(el, onVal){
   el.addEventListener('blur',()=>render());
   el.addEventListener('keydown',e=>{ if(e.key==='Enter') el.blur(); });
 }
-liveMoney($('budget'), v=>{ if(v>0){ S.won=v; render(); } });
+const bLim=()=>D().budget;
+const clampWon=v=>{ const L=bLim(); return L? Math.max(L.min*EOK, Math.min(L.max*EOK, v)) : v; };
+liveMoney($('budget'), v=>{ if(v>0){ const L=bLim(); S.won= L&&v>L.max*EOK ? L.max*EOK : v; render(); } });
+$('budget').addEventListener('blur',()=>{ S.won=clampWon(S.won); render(); });
 liveMoney($('tvIn'),  v=>{ const t=Math.min(v,S.won); S.share=(S.won-t)/S.won*100; render(); });
 liveMoney($('ottIn'), v=>{ const o=Math.min(v,S.won); S.share=o/S.won*100; render(); });
 
@@ -502,21 +543,21 @@ function confirmMix(label, target){
 }
 $('kb1').onclick=()=>{ if(Math.abs(OPT1.share-S.share)>1e-9) confirmMix('Reach 1+ 최적 믹스', OPT1.share); };
 $('kb3').onclick=()=>{ if(Math.abs(OPT3.share-S.share)>1e-9) confirmMix('Reach 3+ 최적 믹스', OPT3.share); };
-$('btnLogic').onclick=()=>openModal(`<h4>로직 설명</h4><p>총예산 안에서 OTT 비중을 0~100%까지 0.5%p 간격으로 모두 계산해 통합 도달이 가장 높은 비중을 찾습니다.</p>
-  <ul><li><b>TV 도달</b> · Nielsen 시뮬레이션 769건을 Hill 곡선(도달 = R × 예산^h ÷ (k^h + 예산^h))으로 적합. 기준 = 예산 5억 이상 적합</li>
-  <li><b>OTT 도달</b> · 1~30억 곡선 선형보간, 30억 이후 마지막 값 유지</li>
+$('btnLogic').onclick=()=>openModal(`<h4>로직 설명 · 타깃 ${D().label}</h4><p>총예산 안에서 OTT 비중을 0~100%까지 0.5%p 간격으로 모두 계산해 통합 도달이 가장 높은 비중을 찾습니다.</p>
+  <ul><li><b>TV 도달</b> · ${D().tvSrc}을 Hill 곡선(도달 = R × 예산^h ÷ (k^h + 예산^h))으로 적합. 기준 = 예산 5억 이상 적합</li>
+  <li><b>OTT 도달</b> · 1~${ottMax()}억 곡선 선형보간, ${ottMax()}억 이후 마지막 값 유지</li>
   <li><b>통합 도달</b> · TV + OTT − min(계수 × TV × OTT, min(TV, OTT))</li>
-  <li><b>중복계수</b> · 실제 교집합 ÷ 무관할 때 기대 교집합. 한국리서치 F30-45 최근 1주: TV 75.5%, OTT 60.7%, 합집합 86.9% → 교집합 49.3% ÷ 기대 45.8% = 1.076</li>
+  <li><b>중복계수</b> · 실제 교집합 ÷ 무관할 때 기대 교집합. ${D().lamLogic}</li>
   <li><b>허용 구간</b> · 최대 도달 대비 설정값(기본 0.2%p) 이내인 OTT 비중 범위</li>
   <li><b>Reach 3+</b> · 매체별 3회 이상 도달자의 합집합이라 실제 합산 3+보다 보수적(하한)</li></ul>
   <div class="acts"><button class="btn" data-close>닫기</button></div>`, true);
 $('btnCsv').onclick=()=>{
   const head=['TV 비중(%)','OTT 비중(%)','TV 예산(원)','OTT 예산(원)','TV 단독 1+(%)','OTT 단독 1+(%)','Reach 1+(%)','TV 단독 3+(%)','OTT 단독 3+(%)','Reach 3+(%)'];
-  const meta=[[`총 예산(원)`,Math.round(S.won)],['OTT 집행 구성',S.mix==='nf80'?'넷플릭스 80% + 티빙 20%':'넷플릭스 100%'],['중복계수',S.lam],['TV 곡선',{low:'보수',base:'기준',high:'낙관'}[S.tvc]],['허용 구간(%p)',S.tol],
+  const meta=[['타깃',`${D().label} (${D().desc})`],[`총 예산(원)`,Math.round(S.won)],['OTT 집행 구성',S.mix==='nf80'?'넷플릭스 80% + 티빙 20%':'넷플릭스 100%'],['중복계수',S.lam],['TV 곡선',{low:'보수',base:'기준',high:'낙관'}[S.tvc]],['허용 구간(%p)',S.tol],
     ['내 플랜',mixTxt(S.share)],['Reach 1+ 최적',mixTxt(OPT1.share)],['Reach 3+ 최적',mixTxt(OPT3.share)],[]];
   const rows=G.map(g=>[100-g.share,g.share,Math.round(g.t*EOK),Math.round(g.o*EOK),f1(g.tv1),f1(g.o1),g.u1.toFixed(2),f1(g.tv3),f1(g.o3),g.u3.toFixed(2)]);
   const csv='﻿'+[...meta,head,...rows].map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=`TV_OTT_믹스_${Math.round(B())}억.csv`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=`TV_OTT_믹스_${D().label}_${Math.round(B())}억.csv`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 
 /* ---------- render ---------- */
@@ -524,7 +565,8 @@ function render(){
   compute();
   const me=calc(S.share), act=document.activeElement;
   if(act!==$('budget')) $('budget').value=won(S.won);
-  $('budgetHint').textContent=`= ${eokTxt(S.won)} 원`;
+  { const L=bLim(), typed=Number(String($('budget').value).replace(/[^\d]/g,''))||0, over=L&&typed>L.max*EOK, under=L&&act===$('budget')&&typed>0&&typed<L.min*EOK;
+    $('budgetHint').innerHTML= over?`<span class="warn-hint">최대 ${L.max}억 · ${L.max}억으로 계산</span>` : under?`<span class="warn-hint">최소 ${L.min}억 · 입력을 마치면 ${L.min}억으로 맞춰요</span>` : `= ${eokTxt(S.won)} 원`; }
   if(act!==$('tvIn')) $('tvIn').value=won(me.t*EOK);
   if(act!==$('ottIn')) $('ottIn').value=won(me.o*EOK);
   $('tvEok').textContent=eokTxt(me.t*EOK); $('ottEok').textContent=eokTxt(me.o*EOK);
@@ -573,8 +615,8 @@ function drawChart(me){
   let s=`<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#354758" stop-opacity=".15"/><stop offset="1" stop-color="#354758" stop-opacity="0"/></linearGradient><clipPath id="cp"><rect x="${m.l}" y="${pt-3}" width="${W-m.l-m.r}" height="${pb-pt+3}"/></clipPath></defs>`;
   // OTT data-end region
   let endBox=null;
-  const endShare=OTT_MAX/B()*100;
-  if(SH.end && endShare<x1){ const ex=Math.max(X(endShare),m.l);
+  const OTT_MAX=ottMax(), endShare=OTT_MAX/B()*100;
+  if(SH.end && OTT_MAX && endShare<x1){ const ex=Math.max(X(endShare),m.l);
     s+=`<rect x="${ex}" y="${pt}" width="${W-m.r-ex}" height="${pb-pt}" fill="#f8f9fa"/>`;
     if(endShare>x0){ const tx=Math.abs(mx-ex)<14? ex+12 : ex+13, ty=Y(y0+(y1-y0)*.45), lw=tw(`OTT 곡선 실측 끝 ${OTT_MAX}억 →`,10.5,600); endBox={l:tx-11,r:tx+3,t:ty-lw/2-4,b:ty+lw/2+4};
       s+=`<line x1="${ex}" x2="${ex}" y1="${pt}" y2="${pb}" stroke="#b9c1c9" stroke-dasharray="2 3"/><text transform="translate(${tx},${ty}) rotate(-90)" text-anchor="middle" font-size="10.5" fill="var(--muted)" font-weight="600">OTT 곡선 실측 끝 ${OTT_MAX}억 →</text>`; } }
@@ -685,7 +727,7 @@ function drawChart(me){
     L.forEach((l,ii)=>{ lab+=`<text x="${x}" y="${box.t+11+ii*13.5}" text-anchor="${an}" font-size="${l[1]}" font-weight="${l[2]}" fill="var(--best-ink)" ${halo}>${l[0]}</text>`; });
   });
   document.getElementById('hov').insertAdjacentHTML('beforebegin',lab);
-  $('cNote').textContent= B()>TV_MAX_OBS ? `TV 189억 초과(OTT ${fP((B()-TV_MAX_OBS)/B()*100)}% 미만)는 TV 곡선 외삽 구간` : '';
+  const TM=D().tvMax; $('cNote').textContent= B()>TM ? `TV ${fE(TM)}억 초과(OTT ${fP((B()-TM)/B()*100)}% 미만)는 TV 곡선 외삽 구간` : '';
 }
 function placeCard(el, x, top){
   const {W,m,H}=SC, cw=el.offsetWidth, ch=el.offsetHeight;
@@ -745,7 +787,7 @@ function drawTable(me){
 }
 
 let rz; addEventListener('resize',()=>{clearTimeout(rz); rz=setTimeout(render,80);});
-render(); document.fonts.ready.then(render);
+buildSeg(); render(); document.fonts.ready.then(render);
 </script>
 </body>
 </html>
